@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Workout Hub - Planet Fitness Routine</title>
+    <title>Workout Hub - Planet Fitness & Rucking</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -81,17 +81,28 @@
             background: #161729;
             border: 1px solid rgba(255,255,255,0.08);
             border-radius: 14px;
-            padding: 10px 14px;
+            padding: 10px 12px;
             text-align: center;
-            min-width: 55px;
-            font-size: 13px;
+            min-width: 68px;
+            font-size: 12px;
             color: #8c8fa3;
+            flex-shrink: 0;
         }
         .day-pill.active {
             background: #7b2cbf;
             color: #fff;
             border-color: #c77dff;
             box-shadow: 0 0 15px rgba(123, 44, 191, 0.5);
+        }
+        .day-pill.ruck {
+            background: rgba(46, 196, 182, 0.18);
+            color: #2ec4b6;
+            border-color: rgba(46, 196, 182, 0.45);
+        }
+        .day-pill.rest {
+            background: #1a1b2e;
+            color: #6f7390;
+            border-style: dashed;
         }
         .card {
             background: #141526;
@@ -112,6 +123,32 @@
             letter-spacing: 0.5px;
             margin-bottom: 12px;
             border: 1px solid rgba(199, 125, 255, 0.3);
+        }
+        .badge-ruck {
+            display: inline-block;
+            background: rgba(46, 196, 182, 0.18);
+            color: #2ec4b6;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(46, 196, 182, 0.35);
+        }
+        .badge-rest {
+            display: inline-block;
+            background: rgba(140, 143, 163, 0.15);
+            color: #a5a9c0;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(140, 143, 163, 0.3);
         }
         h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; color: #fff; }
         .subtitle { font-size: 13px; color: #a5a9c0; margin-bottom: 16px; }
@@ -134,6 +171,13 @@
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 8px;
+        }
+        /* Grid for 2 ruck sessions */
+        .ruck-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 8px;
         }
         .set-box {
             background: #10111f;
@@ -161,6 +205,15 @@
             background: #7b2cbf;
             color: #fff;
             border-color: #c77dff;
+        }
+        .set-btn.ruck-btn {
+            color: #2ec4b6;
+            border-color: rgba(46, 196, 182, 0.35);
+        }
+        .set-btn.ruck-btn.done {
+            background: #2ec4b6;
+            color: #0b0c16;
+            border-color: #2ec4b6;
         }
         .weight-input-wrap {
             display: flex;
@@ -283,12 +336,12 @@
                 <div class="logo-icon">🏋️‍♀️</div>
                 <div>
                     <h1 style="font-size: 16px; font-weight: 700;">Workout Hub</h1>
-                    <p style="font-size: 11px; color: #a5a9c0;">Planet Fitness Routine</p>
+                    <p style="font-size: 11px; color: #a5a9c0;">Planet Fitness & Rucking</p>
                 </div>
             </div>
             <div class="status-badge">● Active</div>
         </div>
-        <p style="font-size: 12px; color: #c77dff;">Wed & Thu Mornings • Alternating Split</p>
+        <p style="font-size: 12px; color: #c77dff;">Sun / Mon / Sat: Rucking • Wed / Thu: Gym • Fri: Rest</p>
     </div>
 
     <!-- Page Switcher -->
@@ -300,13 +353,28 @@
     <!-- VIEW 1: WORKOUT TRACKER -->
     <div id="view-workout">
         <div class="schedule-row">
-            <div class="day-pill">Mon</div>
-            <div class="day-pill">Tue</div>
-            <div class="day-pill active">Wed (Morning)</div>
-            <div class="day-pill active">Thu (Morning)</div>
-            <div class="day-pill">Fri</div>
-            <div class="day-pill">Sat</div>
-            <div class="day-pill">Sun</div>
+            <div class="day-pill ruck">Sun<br><small>Ruck</small></div>
+            <div class="day-pill ruck">Mon<br><small>Ruck</small></div>
+            <div class="day-pill">Tue<br><small>Open</small></div>
+            <div class="day-pill active">Wed<br><small>Gym AM</small></div>
+            <div class="day-pill active">Thu<br><small>Gym AM</small></div>
+            <div class="day-pill rest">Fri<br><small>Rest</small></div>
+            <div class="day-pill ruck">Sat<br><small>Ruck</small></div>
+        </div>
+
+        <!-- RUCKING DAYS (SUN / MON / SAT) -->
+        <div class="card">
+            <span class="badge-ruck">Cardio • Sun / Mon / Sat</span>
+            <h2>Rucking Days</h2>
+            <p class="subtitle">Two 20-min brisk rucks (Titus) + cool-down walks (Theo). Log your pack weight below.</p>
+            <div id="rucking-list"></div>
+        </div>
+
+        <!-- FRIDAY REST DAY -->
+        <div class="card">
+            <span class="badge-rest">Recovery • Friday</span>
+            <h2>Rest Day</h2>
+            <p class="subtitle" style="margin-bottom: 0;">Full recovery day from lifting and weighted rucking. Light stretching or an easy unweighted walk only.</p>
         </div>
 
         <!-- WEEK A -->
@@ -346,7 +414,7 @@
         <div class="card">
             <span class="badge-lifting">Analytics</span>
             <h2>Weight Progression</h2>
-            <p class="subtitle">Select an exercise to view your logged max weight over time</p>
+            <p class="subtitle">Select an exercise (or Rucking) to view your logged max weight over time</p>
             
             <select id="exercise-select" class="select-box" onchange="renderChart()"></select>
 
@@ -362,6 +430,12 @@
     <div id="toast" class="toast">Saved!</div>
 
     <script>
+        const ruckingDays = [
+            { id: "ruck_sun", name: "Sunday Rucking", meta: "2x 20-min brisk rucks • 2x 10–15 min cool-down walks" },
+            { id: "ruck_mon", name: "Monday Rucking", meta: "2x 20-min brisk rucks • 2x 10–15 min cool-down walks" },
+            { id: "ruck_sat", name: "Saturday Rucking", meta: "2x 20-min brisk rucks • 2x 10–15 min cool-down walks" }
+        ];
+
         const upperBodyExercises = [
             { id: "lat_pulldown", name: "Lat Pulldown Machine", meta: "3 sets x 10–12 reps • Back Focus" },
             { id: "cable_row", name: "Seated Cable Row Machine", meta: "3 sets x 10–12 reps • Back Focus" },
@@ -390,11 +464,62 @@
         let chartInstance = null;
 
         function initApp() {
+            renderRuckingList();
             renderExerciseList('weeka-upper-list', upperBodyExercises, 'weeka_up');
             renderExerciseList('weeka-lower-list', lowerBodyExercises, 'weeka_low');
             renderExerciseList('weekb-lower-list', lowerBodyExercises, 'weekb_low');
             renderExerciseList('weekb-upper-list', upperBodyExercises, 'weekb_up');
             populateDropdown();
+        }
+
+        function renderRuckingList() {
+            const container = document.getElementById('rucking-list');
+            container.innerHTML = '';
+
+            ruckingDays.forEach(day => {
+                const state = currentState[day.id] || {
+                    sets: [false, false, false, false],
+                    weights: ['', '']
+                };
+                // Ensure arrays match length for older saved states
+                if (state.sets.length < 4) state.sets = [false, false, false, false];
+                if (state.weights.length < 2) state.weights = ['', ''];
+
+                const item = document.createElement('div');
+                item.className = 'exercise-item';
+                item.innerHTML = `
+                    <div class="exercise-header exercise-info">
+                        <h3>${day.name}</h3>
+                        <p>${day.meta}</p>
+                    </div>
+                    <div class="ruck-grid">
+                        ${[0, 1].map(i => `
+                            <div class="set-box">
+                                <button class="set-btn ruck-btn ${state.sets[i] ? 'done' : ''}" 
+                                        onclick="toggleRuckSet('${day.id}', ${i}, 'Ruck ${i+1}', this)">
+                                    ${state.sets[i] ? `Ruck ${i+1} ✓` : `Ruck ${i+1}`}
+                                </button>
+                                <div class="weight-input-wrap">
+                                    <input type="number" inputmode="decimal" class="weight-input" 
+                                           placeholder="10" 
+                                           value="${state.weights[i]}" 
+                                           onchange="updateWeight('${day.id}', ${i}, this.value)">
+                                    <span class="weight-unit">lbs</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="ruck-grid" style="margin-bottom: 0;">
+                        ${[2, 3].map((idx, i) => `
+                            <button class="set-btn ruck-btn ${state.sets[idx] ? 'done' : ''}" 
+                                    onclick="toggleRuckSet('${day.id}', ${idx}, 'Cool-Down ${i+1}', this)">
+                                ${state.sets[idx] ? `Cool-Down ${i+1} ✓` : `Cool-Down ${i+1}`}
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(item);
+            });
         }
 
         function renderExerciseList(containerId, list, prefix) {
@@ -437,6 +562,22 @@
             });
         }
 
+        function toggleRuckSet(id, idx, label, btn) {
+            if (!currentState[id]) {
+                currentState[id] = { sets: [false, false, false, false], weights: ['', ''] };
+            }
+            const isDone = !currentState[id].sets[idx];
+            currentState[id].sets[idx] = isDone;
+            if (isDone) {
+                btn.classList.add('done');
+                btn.innerText = `${label} ✓`;
+            } else {
+                btn.classList.remove('done');
+                btn.innerText = label;
+            }
+            localStorage.setItem('pf_current_state', JSON.stringify(currentState));
+        }
+
         function toggleSet(uniqueId, setIndex, btn) {
             if (!currentState[uniqueId]) {
                 currentState[uniqueId] = { sets: [false, false, false], weights: ['', '', ''] };
@@ -466,9 +607,34 @@
             const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             let savedCount = 0;
 
-            // Map unique instance keys back to base exercise ID for graph aggregation
+            // 1. Save Rucking Max Pack Weight
+            let maxRuckWeight = 0;
+            ruckingDays.forEach(day => {
+                const state = currentState[day.id];
+                if (state) {
+                    [0, 1].forEach(i => {
+                        const w = parseFloat(state.weights[i]);
+                        if (state.sets[i] && !isNaN(w) && w > maxRuckWeight) {
+                            maxRuckWeight = w;
+                        }
+                    });
+                }
+            });
+            if (maxRuckWeight > 0) {
+                if (!workoutHistory['rucking_pack']) workoutHistory['rucking_pack'] = [];
+                const existingIdx = workoutHistory['rucking_pack'].findIndex(e => e.date === today);
+                if (existingIdx > -1) {
+                    if (maxRuckWeight > workoutHistory['rucking_pack'][existingIdx].weight) {
+                        workoutHistory['rucking_pack'][existingIdx].weight = maxRuckWeight;
+                    }
+                } else {
+                    workoutHistory['rucking_pack'].push({ date: today, weight: maxRuckWeight });
+                }
+                savedCount++;
+            }
+
+            // 2. Save Lifting Exercises
             const allPrefixes = ['weeka_up', 'weeka_low', 'weekb_low', 'weekb_up'];
-            
             allPrefixes.forEach(prefix => {
                 const list = prefix.includes('up') ? upperBodyExercises : lowerBodyExercises;
                 list.forEach(ex => {
@@ -511,7 +677,11 @@
 
         function resetCheckmarks() {
             Object.keys(currentState).forEach(uniqueId => {
-                currentState[uniqueId].sets = [false, false, false];
+                if (uniqueId.startsWith('ruck_')) {
+                    currentState[uniqueId].sets = [false, false, false, false];
+                } else {
+                    currentState[uniqueId].sets = [false, false, false];
+                }
             });
             localStorage.setItem('pf_current_state', JSON.stringify(currentState));
             initApp();
@@ -541,8 +711,13 @@
         function populateDropdown() {
             const select = document.getElementById('exercise-select');
             select.innerHTML = '';
+
+            const ruckOpt = document.createElement('option');
+            ruckOpt.value = 'rucking_pack';
+            ruckOpt.textContent = 'Rucking Pack Weight (Sun / Mon / Sat)';
+            select.appendChild(ruckOpt);
+
             const allExercises = [...upperBodyExercises, ...lowerBodyExercises];
-            // Deduplicate for dropdown
             const uniqueMap = new Map();
             allExercises.forEach(ex => uniqueMap.set(ex.id, ex.name));
 

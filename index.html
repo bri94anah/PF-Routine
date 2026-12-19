@@ -341,7 +341,7 @@
             </div>
             <div class="status-badge">● Active</div>
         </div>
-        <p style="font-size: 12px; color: #c77dff;">Sun / Mon / Sat: Rucking • Wed / Thu: Gym • Fri: Rest</p>
+        <p style="font-size: 12px; color: #c77dff;">Sun / Mon / Sat: Rucking • Wed / Thu: Gym • Tue / Fri: Rest</p>
     </div>
 
     <!-- Page Switcher -->
@@ -355,7 +355,7 @@
         <div class="schedule-row">
             <div class="day-pill ruck">Sun<br><small>Ruck</small></div>
             <div class="day-pill ruck">Mon<br><small>Ruck</small></div>
-            <div class="day-pill">Tue<br><small>Open</small></div>
+            <div class="day-pill rest">Tue<br><small>Rest</small></div>
             <div class="day-pill active">Wed<br><small>Gym AM</small></div>
             <div class="day-pill active">Thu<br><small>Gym AM</small></div>
             <div class="day-pill rest">Fri<br><small>Rest</small></div>
@@ -370,11 +370,11 @@
             <div id="rucking-list"></div>
         </div>
 
-        <!-- FRIDAY REST DAY -->
+        <!-- REST DAYS (TUE & FRI) -->
         <div class="card">
-            <span class="badge-rest">Recovery • Friday</span>
-            <h2>Rest Day</h2>
-            <p class="subtitle" style="margin-bottom: 0;">Full recovery day from lifting and weighted rucking. Light stretching or an easy unweighted walk only.</p>
+            <span class="badge-rest">Recovery • Tue & Fri</span>
+            <h2>Rest Days</h2>
+            <p class="subtitle" style="margin-bottom: 0;">Full recovery days from lifting and weighted rucking. Light stretching or an easy unweighted walk only.</p>
         </div>
 
         <!-- WEEK A -->
@@ -481,7 +481,6 @@
                     sets: [false, false, false, false],
                     weights: ['', '']
                 };
-                // Ensure arrays match length for older saved states
                 if (state.sets.length < 4) state.sets = [false, false, false, false];
                 if (state.weights.length < 2) state.weights = ['', ''];
 
@@ -607,7 +606,6 @@
             const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             let savedCount = 0;
 
-            // 1. Save Rucking Max Pack Weight
             let maxRuckWeight = 0;
             ruckingDays.forEach(day => {
                 const state = currentState[day.id];
@@ -633,7 +631,6 @@
                 savedCount++;
             }
 
-            // 2. Save Lifting Exercises
             const allPrefixes = ['weeka_up', 'weeka_low', 'weekb_low', 'weekb_up'];
             allPrefixes.forEach(prefix => {
                 const list = prefix.includes('up') ? upperBodyExercises : lowerBodyExercises;

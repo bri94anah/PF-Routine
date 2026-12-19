@@ -43,6 +43,31 @@
             border: 1px solid rgba(46, 196, 182, 0.3);
         }
 
+        /* Profile Switcher */
+        .profile-switcher {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .profile-btn {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            color: #c7c9dc;
+            border: 1px solid rgba(199, 125, 255, 0.25);
+            border-radius: 12px;
+            padding: 9px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .profile-btn.active {
+            background: linear-gradient(135deg, #c77dff, #7b2cbf);
+            color: #fff;
+            border-color: #e0aaff;
+            box-shadow: 0 2px 12px rgba(157, 78, 221, 0.45);
+        }
+
         /* Navigation Tabs */
         .nav-tabs {
             display: flex;
@@ -356,10 +381,14 @@
                 <div class="logo-icon">🏋️‍♀️</div>
                 <div>
                     <h1 style="font-size: 16px; font-weight: 700;">Workout Hub</h1>
-                    <p style="font-size: 11px; color: #a5a9c0;">Planet Fitness & Rucking</p>
+                    <p id="active-profile-label" style="font-size: 11px; color: #a5a9c0;">Logging as Briana • Planet Fitness & Rucking</p>
                 </div>
             </div>
             <div class="status-badge">● Active</div>
+        </div>
+        <div class="profile-switcher" role="group" aria-label="Switch lifter profile">
+            <button class="profile-btn active" id="btn-profile-you" onclick="switchProfile('you')">Briana</button>
+            <button class="profile-btn" id="btn-profile-husband" onclick="switchProfile('husband')">Ryan</button>
         </div>
         <p id="header-schedule-text" style="font-size: 12px; color: #c77dff;">Week A: Wed Upper / Thu Lower • Rest Mon & Fri</p>
     </div>
@@ -380,8 +409,8 @@
 
         <div class="schedule-row" id="schedule-row"></div>
 
-        <!-- RUCKING DAYS -->
-        <div class="card">
+        <!-- RUCKING DAYS (BRIANA ONLY) -->
+        <div class="card" id="card-rucking">
             <span class="badge-ruck" id="ruck-badge">Cardio • Sun / Tue / Sat</span>
             <h2>Rucking Days</h2>
             <p class="subtitle">Two 20-min brisk rucks (Titus) + cool-down walks (Theo). Log your pack weight below.</p>
@@ -422,7 +451,7 @@
         </div>
 
         <div class="action-row">
-            <button class="btn-primary" onclick="saveWorkoutSession()">Save Completed Sets to Progress Chart</button>
+            <button class="btn-primary" id="save-session-btn" onclick="saveWorkoutSession()">Save Briana's Completed Sets to Progress Chart</button>
             <button class="btn-secondary" onclick="resetCheckmarks()">Reset Checkmarks for Next Workout</button>
         </div>
     </div>
@@ -431,8 +460,8 @@
     <div id="view-progress" class="hidden">
         <div class="card">
             <span class="badge-lifting">Analytics</span>
-            <h2>Weight Progression</h2>
-            <p class="subtitle">Select an exercise (or Rucking) to view your logged max weight over time</p>
+            <h2 id="progress-title">Weight Progression</h2>
+            <p class="subtitle" id="progress-subtitle">Select an exercise (or Rucking) to view logged max weight over time</p>
             
             <select id="exercise-select" class="select-box" onchange="renderChart()"></select>
 
@@ -515,10 +544,63 @@
             { id: "calf_raises", name: "Machine Calf Raises", meta: "3 sets x 12–15 reps • Lower Leg & Calves" }
         ];
 
+        const PROFILE_META = {
+            you: { name: "Briana", label: "Logging as Briana • Planet Fitness & Rucking" },
+            husband: { name: "Ryan", label: "Logging as Ryan • Planet Fitness Split" }
+        };
+
+        const MIGRATION_FLAG = 'pf_migrated_you_v1';
+
+        function migrateLegacyLocalStorageOnce() {
+            if (localStorage.getItem(MIGRATION_FLAG)) return;
+
+            const legacyState = localStorage.getItem('pf_current_state');
+            const legacyHistory = localStorage.getItem('pf_workout_history');
+
+            if (legacyState && !localStorage.getItem('pf_current_state_you')) {
+                localStorage.setItem('pf_current_state_you', legacyState);
+            }
+            if (legacyHistory && !localStorage.getItem('pf_workout_history_you')) {
+                localStorage.setItem('pf_workout_history_you', legacyHistory);
+            }
+
+            localStorage.setItem(MIGRATION_FLAG, 'true');
+        }
+
+        migrateLegacyLocalStorageOnce();
+
+        let activeProfile = localStorage.getItem('pf_active_profile') || 'you';
+        if (!PROFILE_META[activeProfile]) activeProfile = 'you';
+
         let weekMode = localStorage.getItem('pf_week_mode') || 'B';
-        let currentState = JSON.parse(localStorage.getItem('pf_current_state')) || {};
-        let workoutHistory = JSON.parse(localStorage.getItem('pf_workout_history')) || {};
+        let currentState = {};
+        let workoutHistory = {};
         let chartInstance = null;
+
+        function stateKey(profile = activeProfile) { return `pf_current_state_${profile}`; }
+        function historyKey(profile = activeProfile) { return `pf_workout_history_${profile}`; }
+
+        function loadProfileData() {
+            currentState = JSON.parse(localStorage.getItem(stateKey())) || {};
+            workoutHistory = JSON.parse(localStorage.getItem(historyKey())) || {};
+        }
+
+        function saveProfileData() {
+            localStorage.setItem(stateKey(), JSON.stringify(currentState));
+            localStorage.setItem(historyKey(), JSON.stringify(workoutHistory));
+        }
+
+        function switchProfile(profile) {
+            if (!PROFILE_META[profile]) return;
+            activeProfile = profile;
+            localStorage.setItem('pf_active_profile', profile);
+            loadProfileData();
+            initApp();
+            if (!document.getElementById('view-progress').classList.contains('hidden')) {
+                renderChart();
+            }
+            showToast(`Switched to ${PROFILE_META[profile].name}`);
+        }
 
         function setWeekMode(mode) {
             weekMode = mode;
@@ -527,25 +609,47 @@
         }
 
         function initApp() {
+            loadProfileData();
+
             const cfg = weekConfigs[weekMode];
+            const pMeta = PROFILE_META[activeProfile];
+            const isBriana = activeProfile === 'you';
+
+            document.getElementById('btn-profile-you').classList.toggle('active', activeProfile === 'you');
+            document.getElementById('btn-profile-husband').classList.toggle('active', activeProfile === 'husband');
+            document.getElementById('active-profile-label').innerText = pMeta.label;
+            document.getElementById('save-session-btn').innerText = `Save ${pMeta.name}'s Completed Sets to Progress Chart`;
+            document.getElementById('progress-title').innerText = `${pMeta.name}'s Weight Progression`;
+
             document.getElementById('btn-week-a').classList.toggle('active', weekMode === 'A');
             document.getElementById('btn-week-b').classList.toggle('active', weekMode === 'B');
-            document.getElementById('header-schedule-text').innerText = cfg.header;
+            document.getElementById('header-schedule-text').innerText = isBriana
+                ? cfg.header
+                : `${cfg.header.split('•')[0].trim()} • Gym AM (No Rucking)`;
+
+            const ruckCard = document.getElementById('card-rucking');
+            ruckCard.classList.toggle('hidden', !isBriana);
+
             document.getElementById('ruck-badge').innerText = cfg.ruckBadge;
             document.getElementById('rest-badge').innerText = cfg.restBadge;
             document.getElementById('rest-copy').innerText = cfg.restCopy;
 
             const scheduleRow = document.getElementById('schedule-row');
-            scheduleRow.innerHTML = cfg.days.map(d =>
-                `<div class="day-pill ${d.cls}">${d.label}<br><small>${d.sub}</small></div>`
-            ).join('');
+            scheduleRow.innerHTML = cfg.days.map(d => {
+                const sub = (!isBriana && d.cls === 'ruck') ? 'Off' : d.sub;
+                const cls = (!isBriana && d.cls === 'ruck') ? 'rest' : d.cls;
+                return `<div class="day-pill ${cls}">${d.label}<br><small>${sub}</small></div>`;
+            }).join('');
 
-            renderRuckingList(cfg.ruckDays);
+            if (isBriana) {
+                renderRuckingList(cfg.ruckDays);
+            }
+
             renderExerciseList('weeka-upper-list', upperBodyExercises, 'weeka_up');
             renderExerciseList('weeka-lower-list', lowerBodyExercises, 'weeka_low');
             renderExerciseList('weekb-lower-list', lowerBodyExercises, 'weekb_low');
             renderExerciseList('weekb-upper-list', upperBodyExercises, 'weekb_up');
-            populateDropdown(cfg.ruckDropdown);
+            populateDropdown(cfg.ruckDropdown, isBriana);
         }
 
         function renderRuckingList(ruckDays) {
@@ -575,7 +679,7 @@
                                     ${state.sets[i] ? `Ruck ${i+1} ✓` : `Ruck ${i+1}`}
                                 </button>
                                 <div class="weight-input-wrap">
-                                    <input type="number" inputmode="decimal" class="weight-input" 
+                                    <input type="number" inputmode="decimal" step="any" class="weight-input" 
                                            placeholder="10" 
                                            value="${state.weights[i]}" 
                                            onchange="updateWeight('${day.id}', ${i}, this.value)">
@@ -623,7 +727,7 @@
                                     ${exState.sets[i] ? `Set ${i+1} ✓` : `Set ${i+1}`}
                                 </button>
                                 <div class="weight-input-wrap">
-                                    <input type="number" inputmode="decimal" class="weight-input" 
+                                    <input type="number" inputmode="decimal" step="any" class="weight-input" 
                                            placeholder="0" 
                                            value="${exState.weights[i]}" 
                                            onchange="updateWeight('${uniqueId}', ${i}, this.value)">
@@ -650,7 +754,7 @@
                 btn.classList.remove('done');
                 btn.innerText = label;
             }
-            localStorage.setItem('pf_current_state', JSON.stringify(currentState));
+            saveProfileData();
         }
 
         function toggleSet(uniqueId, setIndex, btn) {
@@ -667,7 +771,7 @@
                 btn.classList.remove('done');
                 btn.innerText = `Set ${setIndex + 1}`;
             }
-            localStorage.setItem('pf_current_state', JSON.stringify(currentState));
+            saveProfileData();
         }
 
         function updateWeight(uniqueId, setIndex, val) {
@@ -675,37 +779,40 @@
                 currentState[uniqueId] = { sets: [false, false, false], weights: ['', '', ''] };
             }
             currentState[uniqueId].weights[setIndex] = val;
-            localStorage.setItem('pf_current_state', JSON.stringify(currentState));
+            saveProfileData();
         }
 
         function saveWorkoutSession() {
             const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+            const pName = PROFILE_META[activeProfile].name;
             let savedCount = 0;
 
-            const activeRuckDays = weekConfigs[weekMode].ruckDays;
-            let maxRuckWeight = 0;
-            activeRuckDays.forEach(day => {
-                const state = currentState[day.id];
-                if (state) {
-                    [0, 1].forEach(i => {
-                        const w = parseFloat(state.weights[i]);
-                        if (state.sets[i] && !isNaN(w) && w > maxRuckWeight) {
-                            maxRuckWeight = w;
-                        }
-                    });
-                }
-            });
-            if (maxRuckWeight > 0) {
-                if (!workoutHistory['rucking_pack']) workoutHistory['rucking_pack'] = [];
-                const existingIdx = workoutHistory['rucking_pack'].findIndex(e => e.date === today);
-                if (existingIdx > -1) {
-                    if (maxRuckWeight > workoutHistory['rucking_pack'][existingIdx].weight) {
-                        workoutHistory['rucking_pack'][existingIdx].weight = maxRuckWeight;
+            if (activeProfile === 'you') {
+                const activeRuckDays = weekConfigs[weekMode].ruckDays;
+                let maxRuckWeight = 0;
+                activeRuckDays.forEach(day => {
+                    const state = currentState[day.id];
+                    if (state) {
+                        [0, 1].forEach(i => {
+                            const w = parseFloat(state.weights[i]);
+                            if (state.sets[i] && !isNaN(w) && w > maxRuckWeight) {
+                                maxRuckWeight = w;
+                            }
+                        });
                     }
-                } else {
-                    workoutHistory['rucking_pack'].push({ date: today, weight: maxRuckWeight });
+                });
+                if (maxRuckWeight > 0) {
+                    if (!workoutHistory['rucking_pack']) workoutHistory['rucking_pack'] = [];
+                    const existingIdx = workoutHistory['rucking_pack'].findIndex(e => e.date === today);
+                    if (existingIdx > -1) {
+                        if (maxRuckWeight > workoutHistory['rucking_pack'][existingIdx].weight) {
+                            workoutHistory['rucking_pack'][existingIdx].weight = maxRuckWeight;
+                        }
+                    } else {
+                        workoutHistory['rucking_pack'].push({ date: today, weight: maxRuckWeight });
+                    }
+                    savedCount++;
                 }
-                savedCount++;
             }
 
             const allPrefixes = ['weeka_up', 'weeka_low', 'weekb_low', 'weekb_up'];
@@ -742,14 +849,15 @@
             });
 
             if (savedCount > 0) {
-                localStorage.setItem('pf_workout_history', JSON.stringify(workoutHistory));
-                showToast(`Saved workout to Progress Chart!`);
+                saveProfileData();
+                showToast(`Saved ${pName}'s workout to Progress Chart!`);
             } else {
-                showToast('Check off a set & enter a weight first!');
+                showToast(`Check off a set & enter a weight for ${pName} first!`);
             }
         }
 
         function resetCheckmarks() {
+            const pName = PROFILE_META[activeProfile].name;
             Object.keys(currentState).forEach(uniqueId => {
                 if (uniqueId.startsWith('ruck_')) {
                     currentState[uniqueId].sets = [false, false, false, false];
@@ -757,9 +865,9 @@
                     currentState[uniqueId].sets = [false, false, false];
                 }
             });
-            localStorage.setItem('pf_current_state', JSON.stringify(currentState));
+            saveProfileData();
             initApp();
-            showToast('Checkmarks cleared for next session');
+            showToast(`Cleared ${pName}'s checkmarks for next session`);
         }
 
         function switchView(view) {
@@ -782,15 +890,17 @@
             }
         }
 
-        function populateDropdown(ruckLabel) {
+        function populateDropdown(ruckLabel, includeRucking) {
             const select = document.getElementById('exercise-select');
             const prevVal = select.value;
             select.innerHTML = '';
 
-            const ruckOpt = document.createElement('option');
-            ruckOpt.value = 'rucking_pack';
-            ruckOpt.textContent = ruckLabel;
-            select.appendChild(ruckOpt);
+            if (includeRucking) {
+                const ruckOpt = document.createElement('option');
+                ruckOpt.value = 'rucking_pack';
+                ruckOpt.textContent = ruckLabel;
+                select.appendChild(ruckOpt);
+            }
 
             const allExercises = [...upperBodyExercises, ...lowerBodyExercises];
             const uniqueMap = new Map();
@@ -803,16 +913,19 @@
                 select.appendChild(option);
             });
 
-            if (prevVal) select.value = prevVal;
+            if (prevVal && Array.from(select.options).some(o => o.value === prevVal)) {
+                select.value = prevVal;
+            }
         }
 
         function renderChart() {
             const exId = document.getElementById('exercise-select').value;
             const logs = workoutHistory[exId] || [];
             const historyList = document.getElementById('history-list');
+            const pName = PROFILE_META[activeProfile].name;
 
             if (logs.length === 0) {
-                historyList.innerHTML = `<p style="font-size: 13px; color: #8c8fa3;">No workouts logged for this exercise yet. Complete sets, enter weights, and click "Save Completed Sets" on the Workout tab.</p>`;
+                historyList.innerHTML = `<p style="font-size: 13px; color: #8c8fa3;">No workouts logged for ${pName} on this exercise yet. Complete sets, enter weights, and click "Save ${pName}'s Completed Sets" on the Workout tab.</p>`;
             } else {
                 historyList.innerHTML = logs.slice().reverse().map(entry => `
                     <div class="history-item">
@@ -835,7 +948,7 @@
                 data: {
                     labels: labels,
                     datasets: [{
-                        label: 'Max Weight (lbs)',
+                        label: `${pName} Max Weight (lbs)`,
                         data: dataPoints,
                         borderColor: '#c77dff',
                         backgroundColor: 'rgba(199, 125, 255, 0.2)',

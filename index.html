@@ -374,15 +374,15 @@
     <div id="view-workout">
         <!-- Week Cycle Switcher -->
         <div class="week-toggle">
-            <button class="week-btn active" id="btn-week-a" onclick="setWeekMode('A')">Week A (Thu Legs • Rest Tue)</button>
-            <button class="week-btn" id="btn-week-b" onclick="setWeekMode('B')">Week B (Wed Legs • Rest Mon)</button>
+            <button class="week-btn active" id="btn-week-a" onclick="setWeekMode('A')">Week A (Thu Legs • Rest Mon)</button>
+            <button class="week-btn" id="btn-week-b" onclick="setWeekMode('B')">Week B (Wed Legs • Rest Tue)</button>
         </div>
 
         <div class="schedule-row" id="schedule-row"></div>
 
         <!-- RUCKING DAYS -->
         <div class="card">
-            <span class="badge-ruck" id="ruck-badge">Cardio • Sun / Mon / Sat</span>
+            <span class="badge-ruck" id="ruck-badge">Cardio • Sun / Tue / Sat</span>
             <h2>Rucking Days</h2>
             <p class="subtitle">Two 20-min brisk rucks (Titus) + cool-down walks (Theo). Log your pack weight below.</p>
             <div id="rucking-list"></div>
@@ -390,7 +390,7 @@
 
         <!-- REST DAYS -->
         <div class="card">
-            <span class="badge-rest" id="rest-badge">Recovery • Tue & Fri</span>
+            <span class="badge-rest" id="rest-badge">Recovery • Mon & Fri</span>
             <h2>Rest Days</h2>
             <p id="rest-copy" class="subtitle" style="margin-bottom: 0;">Full recovery days from lifting and weighted rucking. Light stretching or an easy unweighted walk only.</p>
         </div>
@@ -450,15 +450,15 @@
     <script>
         const weekConfigs = {
             A: {
-                header: "Week A: Wed Upper / Thu Lower • Rest Tue & Fri",
-                ruckBadge: "Cardio • Sun / Mon / Sat",
-                restBadge: "Recovery • Tue & Fri",
-                restCopy: "Tuesday is your rest day before Thursday legs, plus Friday recovery.",
-                ruckDropdown: "Rucking Pack Weight (Sun / Mon / Sat)",
+                header: "Week A: Wed Upper / Thu Lower • Rest Mon & Fri",
+                ruckBadge: "Cardio • Sun / Tue / Sat",
+                restBadge: "Recovery • Mon & Fri",
+                restCopy: "Monday is your rest day on Week A, plus Friday recovery.",
+                ruckDropdown: "Rucking Pack Weight (Sun / Tue / Sat)",
                 days: [
                     { label: "Sun", sub: "Ruck", cls: "ruck" },
-                    { label: "Mon", sub: "Ruck", cls: "ruck" },
-                    { label: "Tue", sub: "Rest", cls: "rest" },
+                    { label: "Mon", sub: "Rest", cls: "rest" },
+                    { label: "Tue", sub: "Ruck", cls: "ruck" },
                     { label: "Wed", sub: "Upper", cls: "active" },
                     { label: "Thu", sub: "Legs", cls: "active" },
                     { label: "Fri", sub: "Rest", cls: "rest" },
@@ -466,20 +466,20 @@
                 ],
                 ruckDays: [
                     { id: "ruck_sun", name: "Sunday Rucking", meta: "2x 20-min brisk rucks • 2x 10–15 min cool-down walks" },
-                    { id: "ruck_mon", name: "Monday Rucking", meta: "2x 20-min brisk rucks • 2x 10–15 min cool-down walks" },
+                    { id: "ruck_tue", name: "Tuesday Rucking", meta: "2x 20-min brisk rucks • 2x 10–15 min cool-down walks" },
                     { id: "ruck_sat", name: "Saturday Rucking", meta: "2x 20-min brisk rucks • 2x 10–15 min cool-down walks" }
                 ]
             },
             B: {
-                header: "Week B: Wed Lower / Thu Upper • Rest Mon & Fri",
-                ruckBadge: "Cardio • Sun / Tue / Sat",
-                restBadge: "Recovery • Mon & Fri",
-                restCopy: "Monday switches to rest so your legs recover before Wednesday leg day, plus Friday recovery.",
-                ruckDropdown: "Rucking Pack Weight (Sun / Tue / Sat)",
+                header: "Week B: Wed Lower / Thu Upper • Rest Tue & Fri",
+                ruckBadge: "Cardio • Sun / Mon / Sat",
+                restBadge: "Recovery • Tue & Fri",
+                restCopy: "Tuesday switches to rest on Wednesday leg weeks, plus Friday recovery.",
+                ruckDropdown: "Rucking Pack Weight (Sun / Mon / Sat)",
                 days: [
                     { label: "Sun", sub: "Ruck", cls: "ruck" },
-                    { label: "Mon", sub: "Rest", cls: "rest" },
-                    { label: "Tue", sub: "Ruck", cls: "ruck" },
+                    { label: "Mon", sub: "Ruck", cls: "ruck" },
+                    { label: "Tue", sub: "Rest", cls: "rest" },
                     { label: "Wed", sub: "Legs", cls: "active" },
                     { label: "Thu", sub: "Upper", cls: "active" },
                     { label: "Fri", sub: "Rest", cls: "rest" },
@@ -487,7 +487,7 @@
                 ],
                 ruckDays: [
                     { id: "ruck_sun", name: "Sunday Rucking", meta: "2x 20-min brisk rucks • 2x 10–15 min cool-down walks" },
-                    { id: "ruck_tue", name: "Tuesday Rucking", meta: "2x 20-min brisk rucks • 2x 10–15 min cool-down walks" },
+                    { id: "ruck_mon", name: "Monday Rucking", meta: "2x 20-min brisk rucks • 2x 10–15 min cool-down walks" },
                     { id: "ruck_sat", name: "Saturday Rucking", meta: "2x 20-min brisk rucks • 2x 10–15 min cool-down walks" }
                 ]
             }
